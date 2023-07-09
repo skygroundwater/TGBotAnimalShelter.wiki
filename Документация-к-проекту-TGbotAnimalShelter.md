@@ -1,5 +1,3 @@
-_*Эта документация описывает далеко не весь функционал и архитектуру данного проекта. Так как проект все еще находится на стадии разработки информация по нему постепенно будет обновляться_
-___
 
 # Содержание: 
   1. **[Описание проекта.](#project-description)**
@@ -18,6 +16,11 @@ ___
 * org.liquibase 4.20.0
 * org.junit.jupiter 5.9.3
 * Build with org.apache.maven
+
+### Смеха таблиц БД:
+![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/82d81a93-8896-45bf-a555-4f82454abba3)
+
+
 <a name="project-description"></a>
 ## Описание проекта. 
 
@@ -25,74 +28,76 @@ ___
 
 Также волонтеры приюта в течение месяца просят новых хозяев присылать ежедневный отчет о том, как животное приспосабливается к новой обстановке. Эту часть работы заказчик тоже попросил передать боту.
 
-<a name="project-description"></a>
+<a name="functional"></a>
 ## Функционал.
 
 _*Забегая вперед_
 
-Все входящие через взаимодействие с кнопками запросы от пользователя прогоняются через метод _**callbackQueryCheck (CallbackQuery callbackQuery)**_, который производит реализацию метода по соответствующему запросу и выглядит так: 
+Все входящие через взаимодействие с кнопками запросы от пользователя прогоняются через метод _**callbackQueryCheck(CallbackQuery callbackQuery)**_ и _**callBackQueryConstantCheck(CallbackQuery callbackQuery, Shelter shelter)**_, которые производят реализацию метода по соответствующему запросу и выглядит так: 
 ``` java
-private void callbackQueryCheck(CallbackQuery callbackQuery) {
-        Shelter dogShelter = dogsService.getShelter();
-        Shelter catShelter = catsService.getShelter();
-
-        String dogShelterName = dogShelter.getName();
-        String catShelterName = catShelter.getName();
+ public Optional<Object> callbackQueryCheck(CallbackQuery callbackQuery) {
 
         String data = callbackQuery.data();
+        Long chatId = callbackQuery.from().id();
+
+        if ("cat_shelter".equals(data)) this.shelterMenu(chatId, catShelter);
+        if ("dog_shelter".equals(data)) this.shelterMenu(chatId, dogShelter);
+
+        if ("back".equals(data)) {
+            choosePetMenu = 0;
+            sender.sendStartMessage(chatId);
+        }
+
+        if ("_contacts".equals(data)) return Optional.ofNullable(contactBlock.sendMessageToTakeName(chatId));
+        if ("_report".equals(data)) return Optional.ofNullable(reportRequestBlock.startReportFromPetOwner(chatId));
+        if ("i_am_volunteer".equals(data)) return Optional.ofNullable(volunteerBlock.startWorkWithVolunteer(chatId));
+
+        if ("_get_cat".equals(data)) {
+            choosePetForPotentialOwnerBlock.sendNotShelteredAnimals(data, chatId);
+            choosePetMenu(catShelter);
+        }
+        if ("_get_dog".equals(data)) {
+            choosePetForPotentialOwnerBlock.sendNotShelteredAnimals(data, chatId);
+            choosePetMenu(dogShelter);
+        }
+        if ("_animal_info".equals(data)) choosePetForPotentialOwnerBlock.getAnimalInfo(animal, chatId);
+        if ("_animal_photo".equals(data)) choosePetForPotentialOwnerBlock.getPetPhotoFromShelter(animal, chatId);
+        if ("_animal_approve".equals(data)) choosePetForPotentialOwnerBlock.getPetFromShelter(animal, chatId);
+
+        if ("volunteer".equals(data)) {
+            return Optional.ofNullable(chat.startChat(chatId, "Здравствуйте. С вами хочет поговорить усыновитель. " + callbackQuery.from().firstName()));
+        }
+        if ((dogShelterName + "_first_meeting").equals(data)) {
+            return Optional.ofNullable(becomingPart.firstMeetingWithDog(callbackQuery.from().id(), dogShelter));
+        }
+        if (data.contains(dogShelterName)) {
+            callBackQueryConstantCheck(callbackQuery, dogShelter);
+        } else if (data.contains(catShelterName)) {
+            callBackQueryConstantCheck(callbackQuery, catShelter);
+        }
+        return Optional.empty();
+    }
+
+======================================
+
+public SendResponse callBackQueryConstantCheck(CallbackQuery callbackQuery, Shelter shelter) {
+        String shelterName = shelter.getName();
+        String data = callbackQuery.data();
         Long id = callbackQuery.from().id();
-
-        if ("back".equals(data)) sendStartMessage(id);
-
-        if ("cat_shelter".equals(data)) shelterMenu(id, catShelter);
-        if ("dog_shelter".equals(data)) shelterMenu(id, dogShelter);
-
-        if ((dogShelterName + "_shelter_info").equals(data)) part1.part1(id, dogShelter);
-        if ((catShelterName + "_shelter_info").equals(data)) part1.part1(id, catShelter);
-
-        if ((dogShelterName + "_info").equals(data)) part1.shelterInfo(id, dogShelter);
-        if ((catShelterName + "_info").equals(data)) part1.shelterInfo(id, catShelter);
-
-        if ((dogShelterName + "_hours").equals(data)) part1.shelterWorkingHours(id, dogShelter);
-        if ((catShelterName + "_hours").equals(data)) part1.shelterWorkingHours(id, catShelter);
-
-        if ((dogShelterName + "_pass").equals(data)) part1.shelterPass(id, dogShelter);
-        if ((catShelterName + "_pass").equals(data)) part1.shelterPass(id, catShelter);
-
-        if ((dogShelterName + "_safety").equals(data)) part1.shelterSafety(id, dogShelter);
-        if ((catShelterName + "_safety").equals(data)) part1.shelterSafety(id, catShelter);
-
-        if ((dogShelterName + "_contacts").equals(data)) sendMessageToTakeName(id, dogShelter);
-        if ((catShelterName + "_contacts").equals(data)) sendMessageToTakeName(id, catShelter);
-
-        if ((dogShelterName + "_shelter_consultation").equals(data)) part2.part2(id, dogShelter);
-        if ((catShelterName + "_shelter_consultation").equals(data)) part2.part2(id, catShelter);
-
-        if ((dogShelterName + "_acquaintance").equals(data)) part2.acquaintanceWithPet(id, dogShelter);
-        if ((catShelterName + "_acquaintance").equals(data)) part2.acquaintanceWithPet(id, catShelter);
-
-        if ((dogShelterName + "_documents").equals(data)) part2.documentsForPetOwner(id, dogShelter);
-        if ((catShelterName + "_documents").equals(data)) part2.documentsForPetOwner(id, catShelter);
-
-        if ((dogShelterName + "_transportation").equals(data)) part2.transportation(id, dogShelter);
-        if ((catShelterName + "_transportation").equals(data)) part2.transportation(id, catShelter);
-
-        if ((dogShelterName + "_little").equals(data)) part2.homeForLittlePet(id, dogShelter);
-        if ((catShelterName + "_little").equals(data)) part2.homeForLittlePet(id, catShelter);
-
-        if ((dogShelterName + "_adult").equals(data)) part2.homeForAdultPet(id, dogShelter);
-        if ((catShelterName + "_adult").equals(data)) part2.homeForAdultPet(id, catShelter);
-
-        if ((dogShelterName + "_restricted").equals(data)) part2.homeForRestrictedPet(id, dogShelter);
-        if ((catShelterName + "_restricted").equals(data)) part2.homeForRestrictedPet(id, catShelter);
-
-        if ((dogShelterName + "_reasons_for_refusal").equals(data)) part2.reasonsForRefusal(id, dogShelter);
-        if ((catShelterName + "_reasons_for_refusal").equals(data)) part2.reasonsForRefusal(id, catShelter);
-
-        if ((dogShelterName + "_report").equals(data)) startReportFromPetOwner(id, dogShelter);
-        if ((catShelterName + "_report").equals(data)) startReportFromPetOwner(id, catShelter);
-
-        if ("first_meeting".equals(data)) part2.firstMeetingWithDog(id, dogShelter);
+        if ((shelterName + "_shelter_info").equals(data)) return introductionPart.welcome(id, shelter);
+        if ((shelterName + "_info").equals(data)) return introductionPart.shelterInfo(id, shelter);
+        if ((shelterName + "_hours").equals(data)) return introductionPart.shelterWorkingHours(id, shelter);
+        if ((shelterName + "_pass").equals(data)) return introductionPart.shelterPass(id, shelter);
+        if ((shelterName + "_safety").equals(data)) return introductionPart.shelterSafety(id, shelter);
+        if ((shelterName + "_shelter_consultation").equals(data)) return becomingPart.welcome(id, shelter);
+        if ((shelterName + "_acquaintance").equals(data)) return becomingPart.acquaintanceWithPet(id, shelter);
+        if ((shelterName + "_documents").equals(data)) return becomingPart.documentsForPetOwner(id, shelter);
+        if ((shelterName + "_transportation").equals(data)) return becomingPart.transportation(id, shelter);
+        if ((shelterName + "_little").equals(data)) return becomingPart.homeForLittlePet(id, shelter);
+        if ((shelterName + "_adult").equals(data)) return becomingPart.homeForAdultPet(id, shelter);
+        if ((shelterName + "_restricted").equals(data)) return becomingPart.homeForRestrictedPet(id, shelter);
+        if ((shelterName + "_reasons_for_refusal").equals(data)) return becomingPart.reasonsForRefusal(id, shelter);
+        else throw new CallBackQueryNotRecognizedException();
     }
 ```
 <a name="query-Definition"></a>
@@ -101,41 +106,84 @@ private void callbackQueryCheck(CallbackQuery callbackQuery) {
 *Это входная точка общения бота с пользователем.*
 
 - Бот приветствует нового пользователя, рассказывает о себе и просит пользователя выбрать приют:
-    - Приют для кошек
-    - Приют для собак
+
+    ![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/8b512f75-d747-4c29-bbf8-87e9ea75b9c8)
  
   Выбрать оба приюта нельзя.
 
 _реализация в методе **process** выглядит следующим образом:_
 ``` java
- @Override
+@Override
     public int process(List<Update> updates) {
         try {
             updates.stream()
                     .filter(Objects::nonNull)
                     .forEach(update ->
                     {
-                        if (update.callbackQuery() == null) {
+                        /*
+                           Производится проверка на наличие скрытых данных в обновлении от кнопок
+                         */
+                        if (update.callbackQuery() != null) {
+                            /*
+                          Если есть, то, используя отдельную сущность CallBackChecker осуществляем проверку этих данных
+                             */
+                            checker.callbackQueryCheck(update.callbackQuery());
+                        } else {
+                            /*
+                            Если таких данных нет, то отправляемся проверять сообщение
+                             */
                             Message message = update.message();
                             Long chatId = message.chat().id();
                             String text = message.text();
-                            String preFix = text.split(" ")[0];
-                            String info = text.substring(preFix.length() - 1);
-                            if (contactsRequest) {
-                                contactsRequestBlock(chatId, preFix, info);
+                            /*
+                            Сначала проверяем текст сообщения на команды
+                             */
+                            if ("/start".equals(text)) {
+                                contactBlock.savePotentialPetOwner(update);
+                                sender.sendStartMessage(chatId);
                             }
-                            if (reportRequest) {
-                                reportFromPetOwnerBlock(chatId, preFix, message);
-                            } else switch (text) {
-                                case "/start" -> {
-                                    savePotentialPetOwner(update);
-                                    sendStartMessage(chatId);
-                                }
-                                default ->
-                                        sendMessage(chatId, "Бот не может корректно прочесть ваше сообщение. Повторите снова");
+                            /*
+                            Если команды не поступало, то приступаем к
+                            проверкам статуса пользователя на данном этапе
+                             */
+
+                            /*
+                            Сначала проверяем на статус записи контактов пользователя
+                             */
+                            if (contactBlock.checkContactRequestStatus(chatId)) {
+                                contactBlock.contactsRequestBlock(chatId, message);
                             }
-                        } else {
-                            callbackQueryCheck(update.callbackQuery());
+
+                            /*
+                            Далее проверяем на статус записи отчета о питомце
+                             */
+                            if (reportRequestBlock.checkReportRequestStatus(chatId)) {
+                                reportRequestBlock.reportFromPetOwnerBlock(chatId, message);
+                            }
+                            /*
+                            Далее проверяем, если это волонтёр, то сначала на то,
+                            находится ли он в статусе проверяющего отчеты
+                             */
+                            if (volunteerBlock.checkOfficeStatusForVolunteer(chatId)) {
+                                volunteerBlock.reportCheckingByVolunteerBlock(chatId, message);
+                            }
+                            /*
+                            Далее проверяем на статус того, является ли пользователь
+                            на данный момент в чате с волонтёром
+                             */
+                            if (chat.checkPetOwnerChatStatus(chatId)) {
+                                chat.continueChat(chatId, null, text);
+                            }
+                            /*
+                            Здесь мы проверяем является ли пользователь самим волонтером
+                             */
+                            if (chat.checkVolunteer(chatId)) {
+                                chat.continueChat(null, chatId, text);
+                            }
+
+                            if (choosePetForOwnerBlock.checkNotShelteredAnimals()) {
+                                checker.inputNameFromUser(chatId, text);
+                            }
                         }
                     });
         } catch (Exception e) {
@@ -144,145 +192,107 @@ _реализация в методе **process** выглядит следую�
         return UpdatesListener.CONFIRMED_UPDATES_ALL;
     }
 ```
-_где **sendStartMessage(chatId)** и **savePotentialPetOwner(update)**:_
+_где **contactBlock.savePotentialPetOwner(update)** и **sender.sendStartMessage(chatId)**:_
 ``` java
 // Выводит приветсвенное сообщение и кнопки для выбора одного из приютов.
-private void sendStartMessage(Long chatId) {
-        SendMessage sendMessage = new SendMessage(chatId,
-                "Здравствуйте! Вас приветсвует сеть приютов для животных города Астаны. \n" +
-                        "На данном этапе вы будете взимодействовать с нашим ботом. Выберите к какому приюту вы бы хотели обратиться");
+public SendResponse sendStartMessage(Long chatId) {
+        SendMessage sendMessage = new SendMessage(chatId, START_MESSAGE);
         sendMessage.replyMarkup(new InlineKeyboardMarkup(
                 new InlineKeyboardButton("Приют для собак ").callbackData("dog_shelter"),
-                new InlineKeyboardButton("Приют для кошек ").callbackData("cat_shelter")));
-        sendResponse(sendMessage);
+                new InlineKeyboardButton("Приют для кошек ").callbackData("cat_shelter"))
+                .addRow(new InlineKeyboardButton("Вы волонтёр").callbackData("i_am_volunteer")));
+        return sendResponse(sendMessage);
     }
 
 // Сохраняет пользователя в базу данных как потенциального опекуна для животного.
-private void savePotentialPetOwner(Update update) {
-        Message message = update.message();
-        Chat chat = message.chat();
-        try {
-            petOwnersService.findPetOwnerById(chat.id());
-        } catch (NotFoundInDataBaseException e) {
-            petOwnersService.savePetOwnerToDB(new PetOwner(chat.id(), chat.firstName(), chat.lastName(),
-                    chat.username(), LocalDateTime.now(), false));
-        }
+public PetOwner savePotentialPetOwner(Update update) {
+        if (checkUserForVolunteerStatus(update)) {
+            return petOwnersService.savePotentialPetOwner(update);
+        }else return null;
     }
 ```
 - Далее, при выборе одного из приютов, бот выдает меню на выбор, с каким запросом пришел пользователь:
-    - Узнать информацию о приюте
-    - Как взять животное из приюта
-    - Прислать отчет о питомце
-    - Позвать волонтера
-- Если ни один из вариантов не подходит, то бот может позвать волонтера.
-- Если пользователь уже обращался к боту ранее, то новое обращение начинается с выбора приюта, о котором пользователь
-  хочет узнать.
+
+    ![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/52eb095d-d6bc-4642-9c56-9cd758003f39)
 
 _реализация:_
 ``` java
 // Сама менюшка
-private void shelterMenu(Long chatId, Shelter shelter) {
+public SendResponse shelterMenu(Long chatId, Shelter shelter) {
         SendMessage sendMessage = null;
         String shelterName = shelter.getName();
-        if (shelter.getShelterType().equals(ShelterType.DOGS_SHELTER)) {
-            sendMessage = new SendMessage(chatId, "Это приют для собак " + shelterName);
-            sendMessage.replyMarkup(shelterMenuMarkup(shelter));
-        } else if (shelter.getShelterType().equals(ShelterType.CATS_SHELTER)) {
-            sendMessage = new SendMessage(chatId, "Это приют для кошек " + shelterName);
-            sendMessage.replyMarkup(shelterMenuMarkup(shelter));
+        ShelterType shelterType = shelter.getShelterType();
+        if(shelterType != null) {
+            if (shelter.getShelterType().equals(ShelterType.DOGS_SHELTER)) {
+                sendMessage = new SendMessage(chatId, "Это приют для собак " + shelterName);
+                sendMessage.replyMarkup(shelterMenuMarkup(shelter));
+            } else if (shelter.getShelterType().equals(ShelterType.CATS_SHELTER)) {
+                sendMessage = new SendMessage(chatId, "Это приют для кошек " + shelterName);
+                sendMessage.replyMarkup(shelterMenuMarkup(shelter));
+            }
+            if (sendMessage != null) {
+                return sender.sendResponse(sendMessage);
+            }
         }
-        sendResponse(sendMessage);
+        throw new NotReturnedResponseException();
     }
 
 // Кнопки
-private InlineKeyboardMarkup shelterMenuMarkup(Shelter shelter) {
+public InlineKeyboardMarkup shelterMenuMarkup(Shelter shelter) {
         String shelterName = shelter.getName();
         return new InlineKeyboardMarkup(
                 new InlineKeyboardButton("Узнать информацию о приюте").callbackData(shelterName + "_shelter_info"))
                 .addRow(new InlineKeyboardButton("Как взять животное из приюта").callbackData(shelterName + "_shelter_consultation"))
-                .addRow(new InlineKeyboardButton("Прислать отчет о питомце").callbackData(shelterName + "_report"))
-                .addRow(new InlineKeyboardButton("Позвать волонтера").url("https://t.me/Anton_Ryabinin"));
+                .addRow(new InlineKeyboardButton("Прислать отчет о питомце").callbackData("_report"))
+                .addRow(new InlineKeyboardButton("Обратиться к волонтеру").callbackData("volunteer"));
     }
 ```
-Вызов волонтера на данном этапе перекидывает в личные сообщения одного из доступных волонтеров (пока что только одного).
+Вызов волонтера соединяет пользователя со свободным на данный момент волонтером, общение происходит через бота.
+
+![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/a44a9fb7-3456-44f8-97da-4c7dfbbd0dbc)
 
 <a name="new-user-consultation"></a>
 ### 2. Консультация с новым пользователем
 
-*На данном этапе бот должен давать вводную информацию о приюте: где он находится, как и когда работает, какие правила
+*На данном этапе бот давает вводную информацию о приюте: где он находится, как и когда работает, какие правила
 пропуска на территорию приюта, правила нахождения внутри и общения с животным. Функционал приюта для кошек и для собак
 идентичный, но информация внутри будет разной, так как приюты находятся в разном месте и у них разные ограничения и
 правила нахождения с животными.*
 
 - Бот приветствует пользователя.
-``` java
-// Приветственное сообщение при нажатии кнопки "Узнать информацию о приюте", которое сопровождается следующим набором кнопок из метода part1Markup (Shelter shelter)
 
-public void part1(Long chatId, Shelter shelter) {
-        sendResponse(sendMessagePart1(chatId, "Здравствуйте!", part1Markup (Shelter shelter)));
+![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/5aed8cc1-0b41-4f47-8246-53d92d3a86b0)
+
+``` java
+// Приветственное сообщение при нажатии кнопки "Узнать информацию о приюте", которое сопровождается следующим набором кнопок из метода introductionPartMarkup(Shelter shelter)
+public SendResponse welcome(Long chatId, Shelter shelter) {
+        return sender.sendResponse(introductionPartMessage(chatId, "Здравствуйте!", introductionPartMarkup(shelter)));
     }
 
-private InlineKeyboardMarkup part1Markup(Shelter shelter) {
+private InlineKeyboardMarkup introductionPartMarkup(Shelter shelter) {
+        if(shelter == null) throw new RuntimeException();
         String shelterName = shelter.getName();
         return new InlineKeyboardMarkup(
                 new InlineKeyboardButton("О приюте").callbackData(shelterName + "_info"),
                 new InlineKeyboardButton("Адрес, время работы").callbackData(shelterName + "_hours")
         ).addRow(new InlineKeyboardButton("Пропуск в приют").callbackData(shelterName + "_pass"),
                         new InlineKeyboardButton("Техника безопасности").callbackData(shelterName + "_safety")
-                ).addRow(new InlineKeyboardButton("Ваши контакты для связи").callbackData(shelterName + "_contacts"),
-                        new InlineKeyboardButton("Волонтер").url("https://t.me/Anton_Ryabinin"))
+                ).addRow(new InlineKeyboardButton("Ваши контакты для связи").callbackData("_contacts"),
+                        new InlineKeyboardButton("Обратиться к волонтеру").callbackData("volunteer"))
                 .addRow(new InlineKeyboardButton("Назад к выбору приюта").callbackData("back"));
     }
 
 ```
 - Бот может рассказать о приюте.
-``` java
-// При выборе "О приюте".
-public void shelterInfo(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart1(id, shelter.getDescription(), part1Markup(shelter)));
-    }
-``` 
 - Бот может выдать расписание работы приюта и адрес, схему проезда.
-``` java
-// "Адрес, время работы".
-public void shelterWorkingHours(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart1(id, shelter.getWorkingHours(), part1Markup(shelter)));
-    }
-```
 - Бот может выдать контактные данные охраны для оформления пропуска на машину.
-``` java
-// "Пропуск в приют".
-public void shelterPass(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart1(id, shelter.getSecurityContacts(), part1Markup(shelter)));
-    }
-```
 - Бот может выдать общие рекомендации о технике безопасности на территории приюта.
-``` java
-// "Техника безопасности".
-public void shelterSafety(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart1(id, shelter.getSafetyPrecautions(), part1Markup(shelter)));
-    }
-```
 - Бот может принять и записать контактные данные для связи.
-``` java
-// "Ваши контакты для связи".
-** Код в процессе реализации
-```
+_Запись контакта выглядит следующим образом:_
+
+![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/7826f2ff-407a-4d99-aeac-a05007a3e3f0)
+
 - Если бот не может ответить на вопросы клиента, то можно позвать волонтера.
-``` java
-// "Волонтер". Ссылка на волонтера.
-private InlineKeyboardMarkup part1Markup(Shelter shelter) {
-        String shelterName = shelter.getName();
-        return new InlineKeyboardMarkup(
-                new InlineKeyboardButton("О приюте").callbackData(shelterName + "_info"),
-                new InlineKeyboardButton("Адрес, время работы").callbackData(shelterName + "_hours")
-        ).addRow(new InlineKeyboardButton("Пропуск в приют").callbackData(shelterName + "_pass"),
-                        new InlineKeyboardButton("Техника безопасности").callbackData(shelterName + "_safety")
-                ).addRow(new InlineKeyboardButton("Ваши контакты для связи").callbackData(shelterName + "_contacts"),
-                        new InlineKeyboardButton("Волонтер").url("https://t.me/Anton_Ryabinin"))
-                .addRow(new InlineKeyboardButton("Назад к выбору приюта").callbackData("back"));
-    }
-```
 
 Большая часть методов из этого этапа выводит информацию из класса _**Constants**_, в котором находятся String обьекты с сообщениями для пользователя. 
 ``` java
@@ -298,8 +308,9 @@ public class Constants {
             Приют старается повысить осведомленность людей о важности содержания собак в вольерах,
              так как на цепи собака становится дикой, раздражительной, недоверчивой,
              подавленной и агрессивной по отношению к хозяину.""";
-...
+      ...
 ```
+
 <a name="new-user-consultation2"></a>
 ### 3. Консультация с потенциальным хозяином животного из приюта
 
@@ -310,20 +321,30 @@ public class Constants {
 членом семьи.*
 
 - Бот приветствует пользователя.
-``` java
-// Приветственное сообщение при нажатии кнопки "Как взять животное из приюта" из 1 этапа, которое сопровождается следующим набором кнопок из метода part2Markup (Shelter shelter)
 
-public void part2(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, "Здравствуйте! Это 2-ой этап", part2Markup(shelter)));
+![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/2b36dd7a-ae77-486b-8b73-a1760133b7e1)
+
+``` java
+// Приветственное сообщение при нажатии кнопки "Как взять животное из приюта" из 1 этапа, которое сопровождается следующим набором кнопок из метода becomingPartMarkup(Shelter shelter)
+
+public SendResponse welcome(Long chatId, Shelter shelter) {
+        String shelterName = shelter.getName();
+        if (shelterName.equals(dogShelterName)) {
+            return sender.sendResponse(becomingPart(chatId, "Здравствуйте! Это приют " +
+                    dogShelterName + ". Здесь вы можете ознакомиться с приютом", becomingPartMarkup(shelter)));
+        } else if (shelterName.equals(catShelterName)) {
+            return sender.sendResponse(becomingPart(chatId, "Здравствуйте! Это приют " +
+                    catShelterName + ". Здесь вы можете ознакомиться с приютом", becomingPartMarkup(shelter)));
+        } else throw new RuntimeException();
     }
 
 
 
-private InlineKeyboardMarkup part2Markup(Shelter shelter) {
+private InlineKeyboardMarkup becomingPartMarkup(Shelter shelter) {
         String shelterName = shelter.getName();
-        InlineKeyboardMarkup part2Keyboard = null;
+        InlineKeyboardMarkup keyboard = null;
         if (shelter.getShelterType().equals(ShelterType.DOGS_SHELTER)) {
-            part2Keyboard = new InlineKeyboardMarkup(
+            keyboard = new InlineKeyboardMarkup(
                     new InlineKeyboardButton("Знакомство с собакой")
                             .callbackData(shelterName + "_acquaintance"),
                     new InlineKeyboardButton("Документы от опекуна")
@@ -337,19 +358,21 @@ private InlineKeyboardMarkup part2Markup(Shelter shelter) {
                             new InlineKeyboardButton("Дом для собаки с ограничениями")
                                     .callbackData(shelterName + "_restricted")
                     ).addRow(new InlineKeyboardButton("Первое общение с собакой")
-                                    .callbackData("first_meeting"),
+                                    .callbackData(shelterName + "_first_meeting"),
                             new InlineKeyboardButton("ЦКФ города Астана")
                                     .url("https://zoosfera.kz/club#contact"))
                     .addRow(new InlineKeyboardButton("Причины отказа приюта отдать собаку")
                             .callbackData(shelterName + "_reasons_for_refusal"))
                     .addRow(new InlineKeyboardButton("Обратиться к волонтеру")
-                            .url("https://t.me/Anton_Ryabinin"))
+                            .callbackData("_volunteer"))
                     .addRow(new InlineKeyboardButton("Запишем ваши контактные данные")
-                            .callbackData(shelterName + "_contacts"))
+                            .callbackData("_contacts"))
+                    .addRow(new InlineKeyboardButton("Взять собаку из приюта")
+                            .callbackData("_get_dog"))
                     .addRow(new InlineKeyboardButton("Назад к выбору приюта")
                             .callbackData("back"));
         } else if (shelter.getShelterType().equals(ShelterType.CATS_SHELTER)) {
-            part2Keyboard = new InlineKeyboardMarkup(
+            keyboard = new InlineKeyboardMarkup(
                     new InlineKeyboardButton("Знакомство с кошкой")
                             .callbackData(shelterName + "_acquaintance"),
                     new InlineKeyboardButton("Документы от опекуна")
@@ -365,95 +388,40 @@ private InlineKeyboardMarkup part2Markup(Shelter shelter) {
                     .addRow(new InlineKeyboardButton("Причины отказа приюта отдать кошку")
                             .callbackData(shelterName + "_reasons_for_refusal"))
                     .addRow(new InlineKeyboardButton("Обратиться к волонтеру")
-                            .url("https://t.me/Anton_Ryabinin"))
+                            .callbackData("volunteer"))
                     .addRow(new InlineKeyboardButton("Запишем ваши контактные данные")
-                            .callbackData(shelterName + "_contacts"))
+                            .callbackData("_contacts"))
+                    .addRow(new InlineKeyboardButton("Взять кошку из приюта")
+                            .callbackData("_get_cat"))
                     .addRow(new InlineKeyboardButton("Назад к выбору приюта")
                             .callbackData("back"));
         }
-        return part2Keyboard;
+        return keyboard;
     }
 
 ```
 - Бот может выдать правила знакомства с животным до того, как забрать его из приюта.
-``` java
-// При выборе "О приюте".
-public void acquaintanceWithPet(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, shelter.getAcquaintance(), part2Markup(shelter)));
-    }
-```
 - Бот может выдать список документов, необходимых для того, чтобы взять животное из приюта.
-``` java
-// "Документы от опекуна".
-public void documentsForPetOwner(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, shelter.getContractDocuments(), part2Markup(shelter)));
-    }
-```
 - Бот может выдать список рекомендаций по транспортировке животного.
-``` java
-// "Транспортировка собаки/кота".
-public void transportation(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, shelter.getTransportation(), part2Markup(shelter)));
-    }
-```
 - Бот может выдать список рекомендаций по обустройству дома для щенка/котенка.
-``` java
-// "Дом для щенка/котенка".
-public void homeForLittlePet(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, shelter.getHomeForLittle(), part2Markup(shelter)));
-    }
-``` 
 - Бот может выдать список рекомендаций по обустройству дома для взрослого животного.
-``` java
-// "Дом для взрослого щенка/котенка".
-public void homeForAdultPet(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, shelter.getHomeForAdult(), part2Markup(shelter)));
-    }
-``` 
 - Бот может выдать список рекомендаций по обустройству дома для животного с ограниченными возможностями (зрение,
   передвижение).
-``` java
-// "Дом для собаки/котов с ограничениями".
-public void homeForRestrictedPet(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, shelter.getHomeForRestricted(), part2Markup(shelter)));
-    }
-```
 - Бот может выдать советы кинолога по первичному общению с собакой *(неактуально для кошачьего приюта, реализовать
   только для приюта для собак).*
-``` java
-// " ".
-Код в реализации
-```
 - Бот может выдать рекомендации по проверенным кинологам для дальнейшего обращения к ним *(неактуально для кошачьего
   приюта, реализовать только для приюта для собак).*
-``` java
-// " ".
-Код в реализации
-```
 - Бот может выдать список причин, почему могут отказать и не дать забрать собаку из приюта.
-``` java
-// "Причины отказа приюта отдать собаку/кота".
-public void reasonsForRefusal(Long id, Shelter shelter) {
-        sendResponse(sendMessagePart2(id, REASONS_FOR_REFUSAL, part2Markup(shelter)));
-    }
-```
 - Бот может принять и записать контактные данные для связи. *(Важно: база данных для пользователей разных приютов должна
   быть разной.)*
-``` java
-// " ".
-Код в реализации
-```
 - Если бот не может ответить на вопросы клиента, то можно позвать волонтера.
-``` java
-// "Обратиться к волонтеру".
-Код идентичен коду из второго этапа
-```
+
 Так же, как и во втором этапе, большая часть методов выводит информацию из класса _**Constants**_
 
 
 <a name="keeping-a-pet"></a>
 ## Этап в разработке
-```
+
 ### 4. Ведение питомца
 
 *После того как новый усыновитель забрал животное из приюта, он обязан в течение месяца присылать информацию о том, как
@@ -480,6 +448,9 @@ public void reasonsForRefusal(Long id, Shelter shelter) {
 Испытательный срок может быть пройден, может быть продлен на срок еще 14 или 30 дней, а может быть не пройден.*
 
 - Бот может прислать форму ежедневного отчета.
+
+![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/7855adca-d944-4db8-a54e-562bbdc3a5ed)
+
 - Если пользователь прислал только фото, то бот может запросить текст.
 - Если пользователь прислал только текст, то бот может запросить фото.
 - Бот может выдать предупреждение о том, что отчет заполняется плохо (делает волонтер):
@@ -491,4 +462,8 @@ public void reasonsForRefusal(Long id, Shelter shelter) {
   дополнительных дней (14 или 30 дней).
 - Если усыновитель не прошел испытательный срок, то бот уведомляет его об этом и дает инструкции по дальнейшим шагам.
 - Если бот не может ответить на вопросы клиента, то можно позвать волонтера.
-```
+
+Отправка боту отчета о питомцах выглядит следующим образом:
+
+![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/7c32e018-76af-486e-8a2f-c7a5dbfeb1c7)
+
