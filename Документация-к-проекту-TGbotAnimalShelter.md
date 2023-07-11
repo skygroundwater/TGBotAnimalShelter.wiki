@@ -19,7 +19,7 @@
 
 ### Смеха таблиц БД:
 
-![Скрин схема таблиц](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/237479a2-7b15-4a3c-b577-75ae0d3cbee0)
+<img width="617" alt="Снимок экрана 2023-07-11 в 22 57 53" src="https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/848971b3-96b1-44c3-a84f-6957cd75b65d">
 
 <a name="project-description"></a>
 ## Описание проекта. 
