@@ -18,8 +18,8 @@
 * Build with org.apache.maven
 
 ### Смеха таблиц БД:
-![image](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/82d81a93-8896-45bf-a555-4f82454abba3)
 
+![Скрин схема таблиц](https://github.com/skygroundwater/TGBotAnimalShelter/assets/113853317/237479a2-7b15-4a3c-b577-75ae0d3cbee0)
 
 <a name="project-description"></a>
 ## Описание проекта. 
